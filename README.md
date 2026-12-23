@@ -1,6 +1,8 @@
 # ansible-zabbix-agent-onboarding
 
 [![demo](https://github.com/JRaffi/ansible-zabbix-agent-onboarding/actions/workflows/demo.yml/badge.svg)](https://github.com/JRaffi/ansible-zabbix-agent-onboarding/actions/workflows/demo.yml)
+[![lint](https://github.com/JRaffi/ansible-zabbix-agent-onboarding/actions/workflows/lint.yml/badge.svg)](https://github.com/JRaffi/ansible-zabbix-agent-onboarding/actions/workflows/lint.yml)
+[![Release](https://img.shields.io/github/v/release/JRaffi/ansible-zabbix-agent-onboarding)](https://github.com/JRaffi/ansible-zabbix-agent-onboarding/releases)
 [![License](https://img.shields.io/badge/License-MIT--0-brightgreen)](LICENSE)
 [![Zabbix](https://img.shields.io/badge/Zabbix-7.4-D40000?logo=zabbix&logoColor=white)](https://www.zabbix.com/)
 [![Ansible](https://img.shields.io/badge/ansible--core-2.19%2B-EE0000?logo=ansible&logoColor=white)](https://docs.ansible.com/)
@@ -62,8 +64,9 @@ make demo
 
 It builds a Zabbix 7.4 stack, boots one Ubuntu 26.04 and one Debian 13
 container with **real systemd**, runs the playbook against both — and then runs
-it a second time to show that nothing changes. Finally it verifies the result
-against the API — both hosts present, both on PSK, both actually sending data —
+it a second time and fails if anything changed. A third run talks to an API
+that breaks on purpose and has to fail. Finally it verifies the result against
+the API — both hosts present, both on PSK, both actually sending data —
 so a green run means it worked, not that it finished. The same job runs in CI
 on every push.
 
@@ -126,6 +129,11 @@ ansible-playbook install_agent.yml -l web01      # a single host
 ansible-playbook update_config.yml               # config only, no API calls
 ```
 
+**Hosts that already exist in Zabbix** are matched by name and updated, and
+Zabbix replaces lists instead of merging them: host groups, templates and
+interfaces end up exactly as configured here. Anything linked by hand in the
+frontend is gone after the run, so put it into `group_vars` first.
+
 ## Settings
 
 Everything lives in `group_vars/all.yml`.
@@ -135,7 +143,7 @@ Everything lives in `group_vars/all.yml`.
 | `zabbix_api_url` | `$ZABBIX_API_URL` | Frontend URL. `/api_jsonrpc.php` is appended. |
 | `zabbix_api_token` | `$ZABBIX_API_TOKEN` | API token, sent as a bearer token. |
 | `zabbix_api_validate_certs` | `true` | Set to `false` only for a lab with a self-signed certificate. |
-| `zabbix_release` | `7.4` | Which Zabbix repository branch to add. `8.0` once that LTS ships. |
+| `zabbix_release` | `7.4` | Which Zabbix repository branch to add. `8.0` is not tested here yet. |
 | `zabbix_agent_version` | `7.4.16` | Pin `zabbix-agent2` to one upstream version. `""` takes the newest in the branch. |
 | `zabbix_agent_hold` | `true` | `dpkg hold`, so `apt upgrade` cannot move the agent off the pin. |
 | `zabbix_servers` | `[zabbix.example.com]` | Servers or proxies the agent talks to. |
@@ -263,12 +271,20 @@ templates/                 agent config and the AllowKeys whitelist
 inventory.ini              example inventory
 demo/                      the throwaway lab behind `make demo`
 demo/verify.sh             asks Zabbix whether it really worked
+demo/broken_api.py         an API that fails on the write, for the failure test
 .github/workflows/demo.yml CI: runs the lab on every push
+.github/workflows/lint.yml CI: ansible-lint and shellcheck
+CHANGELOG.md               what changed in which release
 ```
 
 Tested on Ubuntu 26.04 and Debian 13, against Zabbix 7.4, on amd64 and arm64.
 Zabbix also ships the agent for Ubuntu 22.04 and 24.04 and for Debian 11 and
 12, so older targets work — they are just not what CI runs on every push.
+
+## Contributing
+
+Bug reports and pull requests are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+Report security problems privately as described in [SECURITY.md](SECURITY.md).
 
 ## Related
 

@@ -15,9 +15,9 @@ zabbix_api_validate_certs: true
 # ---------------------------------------------------------------------------
 # Agent package - Zabbix Agent 2 (zabbix-agent2), never the old C agent
 # ---------------------------------------------------------------------------
-# Which repository branch to add. 7.4 is the current stable release. 8.0 LTS
-# is still a release candidate at repo.zabbix.com/zabbix/8.0 - set it here
-# once it ships, nothing else changes.
+# Which repository branch to add. The lab and CI run against 7.4. 8.0 LTS is
+# released but not tested here yet - to try it, change this together with
+# zabbix_agent_version below.
 zabbix_release: "7.4"
 
 # Pin the agent to one upstream version so the whole fleet runs the same build

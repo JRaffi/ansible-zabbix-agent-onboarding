@@ -6,7 +6,7 @@ help:
 	@echo "make demo-shell  Open a shell on the Ansible controller"
 	@echo "make verify      Check that the lab hosts really report in encrypted"
 	@echo "make check       Syntax-check both playbooks"
-	@echo "make lint        Run ansible-lint if it is installed"
+	@echo "make lint        Run ansible-lint and shellcheck"
 
 demo:
 	@bash demo/run.sh
@@ -24,4 +24,5 @@ check:
 	@ansible-playbook --syntax-check install_agent.yml update_config.yml
 
 lint:
-	@command -v ansible-lint >/dev/null && ansible-lint || echo "ansible-lint not installed - skipping"
+	@ansible-lint
+	@shellcheck demo/*.sh
