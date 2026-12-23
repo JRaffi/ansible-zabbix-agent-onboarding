@@ -1,0 +1,25 @@
+name: Bug report
+description: The playbook failed or did the wrong thing
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Remove API tokens and PSKs before you paste output. `zabbix_api_debug=true` prints both.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of the failing task
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: ansible-core 2.21, Zabbix 7.4.16, Debian 13, playbook v1.0.0
+    validations:
+      required: true

@@ -21,7 +21,7 @@ for i in $(seq 1 36); do
   ready=true
   for h in $EXPECTED; do
     # the host must exist, use PSK (tls_connect 2) and have reported in (active_available 1)
-    echo "$hosts" | tr '{' '\n' | grep -q "\"host\":\"$h\".*\"tls_connect\":\"2\".*\"active_available\":\"1\"" || ready=false
+    grep -q "\"host\":\"$h\".*\"tls_connect\":\"2\".*\"active_available\":\"1\"" <<< "${hosts//\{/$'\n'}" || ready=false
   done
   $ready && break
   printf '  waiting (%s/36)\r' "$i"

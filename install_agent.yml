@@ -319,7 +319,9 @@
           # writes can collide. This is the only serialised task in the play -
           # everything before it still runs on all hosts at once.
           throttle: 1
-          until: _register.json.error is not defined
+          # Success is a result, not the absence of an error: a timeout or an
+          # HTTP 500 carries no JSON at all.
+          until: _register.json.result is defined
           retries: 3
           delay: 2
           changed_when: _host.json.result | length == 0
@@ -331,16 +333,16 @@
           ansible.builtin.fail:
             msg: >-
               Zabbix rejected {{ ansible_facts.fqdn | lower }}:
-              {{ _register.json.error.message | default('') }}
+              {{ _register.json.error.message | default(_register.msg) | default('no answer') }}
               {{ _register.json.error.data | default('') }}
-          when: _register.json.error is defined
+          when: _register.json.result is not defined
 
         - name: Report what happened
           ansible.builtin.debug:
             msg: >-
               {{ ansible_facts.fqdn | lower }} was
               {{ 'updated in' if _host.json.result | length > 0 else 'created in' }}
-              Zabbix{% if _register.json.error is defined %} - ERROR: {{ _register.json.error }}{% endif %}
+              Zabbix
 
   handlers:
     - name: Restart Zabbix Agent

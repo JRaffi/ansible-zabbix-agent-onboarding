@@ -57,8 +57,29 @@ $COMPOSE exec -T -e ZABBIX_API_TOKEN="$token" controller \
   ansible-playbook /repo/install_agent.yml -e @/repo/demo/demo-vars.yml "$@"
 
 say "Running it a second time to prove it is idempotent"
-$COMPOSE exec -T -e ZABBIX_API_TOKEN="$token" controller \
-  ansible-playbook /repo/install_agent.yml -e @/repo/demo/demo-vars.yml "$@"
+second=$($COMPOSE exec -T -e ZABBIX_API_TOKEN="$token" controller \
+  ansible-playbook /repo/install_agent.yml -e @/repo/demo/demo-vars.yml "$@" | tee /dev/stderr)
+if grep -Eq 'changed=[1-9]' <<< "$second"; then
+  echo "ERROR: the second run changed something - the playbook is not idempotent." >&2
+  exit 1
+fi
+
+say "Running it against an API that breaks on host.create - this run must fail"
+if broken=$($COMPOSE exec -T -e ZABBIX_API_TOKEN=dummy controller bash -c '
+    python3 /repo/demo/broken_api.py & sleep 2
+    ansible-playbook /repo/install_agent.yml -e @/repo/demo/demo-vars.yml \
+      -e zabbix_show_psk=false -e zabbix_api_url=http://127.0.0.1:9999
+    rc=$?; kill %1; exit $rc' 2>&1); then
+  printf '%s\n' "$broken"
+  echo "ERROR: the API returned HTTP 500 and the playbook still reported success." >&2
+  exit 1
+fi
+if ! grep -q 'Zabbix rejected' <<< "$broken"; then
+  printf '%s\n' "$broken"
+  echo "ERROR: the playbook failed, but not with the API error." >&2
+  exit 1
+fi
+echo "    failed as it should, with the API error in the output"
 
 say "Checking what actually arrived in Zabbix"
 bash ./verify.sh          # run.sh already cd-ed into demo/
